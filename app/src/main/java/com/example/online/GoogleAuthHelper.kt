@@ -34,7 +34,6 @@ import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
 import androidx.credentials.exceptions.NoCredentialException
-import com.example.R
 import com.example.ui.theme.BrassGold
 import com.example.ui.theme.EspressoBg
 import com.example.ui.theme.IvoryText
@@ -42,6 +41,7 @@ import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.CancellationException
@@ -55,11 +55,18 @@ tailrec fun Context?.findActivity(): Activity? = when (this) {
     else -> null
 }
 
+private fun resolveDefaultWebClientId(context: Context): String? {
+    val resId = context.resources.getIdentifier("default_web_client_id", "string", context.packageName)
+    if (resId == 0) return null
+    return runCatching { context.getString(resId) }.getOrNull()?.takeIf { it.isNotBlank() }
+}
+
 suspend fun attemptAutoSignIn(context: Context): Boolean {
+    if (FirebaseApp.getApps(context).isEmpty()) return false
     if (Firebase.auth.currentUser != null) return true
     val activity = context.findActivity() ?: return false
     return try {
-        val webClientId = context.getString(R.string.default_web_client_id)
+        val webClientId = resolveDefaultWebClientId(context) ?: return false
         val credentialManager = CredentialManager.create(activity)
         val googleIdOption = GetGoogleIdOption.Builder()
             .setServerClientId(webClientId)
@@ -93,10 +100,14 @@ suspend fun attemptAutoSignIn(context: Context): Boolean {
 }
 
 suspend fun signInWithGoogle(context: Context): Result<String> {
+    if (FirebaseApp.getApps(context).isEmpty()) {
+        return Result.failure(IllegalStateException("Онлайн-режим не настроен в этой сборке APK (отсутствует google-services.json)"))
+    }
     val activity = context.findActivity()
         ?: return Result.failure(IllegalStateException("Не удалось открыть окно входа Google"))
     return try {
-        val webClientId = context.getString(R.string.default_web_client_id)
+        val webClientId = resolveDefaultWebClientId(context)
+            ?: return Result.failure(IllegalStateException("Онлайн-режим не настроен в этой сборке APK (не найден default_web_client_id)"))
         val credentialManager = CredentialManager.create(activity)
         val option = GetSignInWithGoogleOption.Builder(webClientId).build()
         val request = GetCredentialRequest.Builder()
@@ -137,7 +148,9 @@ suspend fun signOutGoogle(context: Context) {
             credentialManager.clearCredentialState(ClearCredentialStateRequest())
         }
         runCatching {
-            Firebase.auth.signOut()
+            if (FirebaseApp.getApps(context).isNotEmpty()) {
+                Firebase.auth.signOut()
+            }
         }
     }
 }
