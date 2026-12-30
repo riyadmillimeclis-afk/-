@@ -25,15 +25,23 @@ jobs:
           SDK_PATH="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           echo "ANDROID_HOME=$SDK_PATH" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_PATH" >> "$GITHUB_ENV"
-          SDKMANAGER="$(find "$SDK_PATH/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -n 1 || true)"
-          if [ -n "$SDKMANAGER" ]; then
+          echo "sdk.dir=$SDK_PATH" > local.properties
+          SDKMANAGER="$(find "$SDK_PATH/cmdline-tools" -name sdkmanager -type f 2>/dev/null | sort | tail -n 1 || true)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "::warning::sdkmanager not found under $SDK_PATH/cmdline-tools"
+          else
+            echo "Using sdkmanager: $SDKMANAGER"
+            set +o pipefail
             yes | "$SDKMANAGER" --sdk_root="$SDK_PATH" --licenses >/dev/null || true
-            "$SDKMANAGER" --sdk_root="$SDK_PATH" "platform-tools" "platforms;android-37.0" || \
-            "$SDKMANAGER" --sdk_root="$SDK_PATH" "platform-tools" "platforms;android-37" || true
+            set -o pipefail
+            "$SDKMANAGER" --sdk_root="$SDK_PATH" "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" || \
+            "$SDKMANAGER" --sdk_root="$SDK_PATH" "platform-tools" "platforms;android-37" "build-tools;36.0.0" || true
           fi
           if [ -d "$SDK_PATH/platforms/android-37.0" ] && [ ! -e "$SDK_PATH/platforms/android-37" ]; then
-            ln -s "$SDK_PATH/platforms/android-37.0" "$SDK_PATH/platforms/android-37"
+            ln -s android-37.0 "$SDK_PATH/platforms/android-37"
           fi
+          ls -la "$SDK_PATH/platforms" || true
+          ls -la "$SDK_PATH/build-tools" || true
 
       - name: Prepare debug keystore
         run: |
@@ -50,7 +58,7 @@ jobs:
         run: chmod +x gradlew
 
       - name: Build Debug APK
-        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+        run: ./gradlew :app:assembleDebug --no-daemon --no-configuration-cache -Dorg.gradle.jvmargs="-Xmx3072m -Dfile.encoding=UTF-8" --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
