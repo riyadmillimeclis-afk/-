@@ -1,0 +1,55 @@
+<resources>
+    <string name="app_name">Riyad games</string>
+    <string name="subtitle_classic">Линии 98 · 5 в ряд</string>
+    <string name="label_score">Счёт</string>
+    <string name="label_best">Рекорд</string>
+    <string name="label_next">Далее</string>
+    <string name="label_lines">Линий</string>
+    <string name="label_empty">Свободно</string>
+    <string name="label_game_over">ИГРА ОКОНЧЕНА</string>
+    <string name="label_new_record">НОВЫЙ РЕКОРД</string>
+    <string name="label_no_path">Путь заблокирован</string>
+    <string name="label_max_line">Макс. линия</string>
+    <string name="label_games_played">Сыграно партий</string>
+    <string name="label_total_lines">Всего линий</string>
+    <string name="label_total_balls">Убрано шаров</string>
+
+    <string name="action_new_game">Новая игра</string>
+    <string name="action_undo">Отмена</string>
+    <string name="action_settings">Настройки</string>
+    <string name="action_stats">Рекорды</string>
+    <string name="action_retry">Играть снова</string>
+    <string name="action_cancel">Отмена</string>
+    <string name="action_confirm">Начать</string>
+
+    <string name="confirm_new_game_title">Начать новую игру?</string>
+    <string name="confirm_new_game_body">Текущая партия на поле будет сброшена.</string>
+
+    <string name="settings_sound">Звук</string>
+    <string name="settings_sound_desc">Щелчки, перекат шара и звон линий</string>
+    <string name="settings_haptics">Виброотклик</string>
+    <string name="settings_haptics_desc">Лёгкий отклик при выборе и сборке линии</string>
+    <string name="settings_show_spawn_dots">Подсказка появления</string>
+    <string name="settings_show_spawn_dots_desc">Показывать точки, где появятся следующие шары</string>
+    <string name="settings_symbols">Метки на шарах</string>
+    <string name="settings_symbols_desc">Значки внутри шаров для лучшего различия цветов</string>
+    <string name="settings_colors_count">Количество цветов</string>
+    <string name="settings_colors_6">6 · Легче</string>
+    <string name="settings_colors_7">7 · Классика</string>
+    <string name="settings_colors_8">8 · Сложно</string>
+    <string name="settings_colors_note">Изменение применится к следующей новой игре.</string>
+    <string name="settings_rules_title">Правила игры</string>
+    <string name="settings_rules_body">Передвигайте шары по свободным клеткам горизонтально и вертикально, чтобы выстроить 5 или более шаров одного цвета в ряд (по горизонтали, вертикали или диагонали). Собранная линия исчезает и даёт бонусный ход без появления новых шаров.</string>
+
+    <string name="stats_reset">Сбросить рекорды</string>
+    <string name="stats_reset_title">Сбросить статистику?</string>
+    <string name="stats_reset_body">Рекорд и счётчики будут очищены.</string>
+    <string name="stats_reset_confirm">Сбросить</string>
+
+    <string name="cd_undo">Отменить последний ход</string>
+    <string name="cd_new_game">Начать новую игру</string>
+    <string name="cd_settings">Открыть настройки</string>
+    <string name="cd_stats">Открыть рекорды</string>
+    <string name="cd_sound">Переключить звук</string>
+    <string name="cd_board">Игровое поле 9 на 9</string>
+</resources>
