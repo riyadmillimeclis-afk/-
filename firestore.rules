@@ -1,0 +1,167 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 4
+        && id.size() <= 16
+        && id.matches('^[A-Z0-9]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidGameType(gt) {
+      return gt in ['CHESS', 'CHECKERS', 'BACKGAMMON', 'DURAK', 'BURKOZEL'];
+    }
+
+    function isValidVariant(v) {
+      return v in ['SHORT', 'LONG'];
+    }
+
+    function isValidStatus(s) {
+      return s in ['WAITING', 'PLAYING', 'FINISHED'];
+    }
+
+    function isValidRoom(data) {
+      return data.keys().hasAll([
+          'gameType',
+          'variant',
+          'hostUid',
+          'hostName',
+          'guestUid',
+          'guestName',
+          'memberUids',
+          'status',
+          'turnUid',
+          'winnerUid',
+          'moveSeq',
+          'lastMoveSummary',
+          'stateData',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'gameType',
+          'variant',
+          'hostUid',
+          'hostName',
+          'guestUid',
+          'guestName',
+          'memberUids',
+          'status',
+          'turnUid',
+          'winnerUid',
+          'moveSeq',
+          'lastMoveSummary',
+          'stateData',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidGameType(data.gameType)
+        && isValidVariant(data.variant)
+        && data.hostUid is string && data.hostUid.size() > 0 && data.hostUid.size() <= 128
+        && data.hostName is string && data.hostName.size() > 0 && data.hostName.size() <= 40
+        && data.guestUid is string && data.guestUid.size() <= 128
+        && data.guestName is string && data.guestName.size() <= 40
+        && data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 2
+        && data.hostUid in data.memberUids
+        && isValidStatus(data.status)
+        && data.turnUid is string && data.turnUid.size() > 0 && data.turnUid.size() <= 128
+        && data.winnerUid is string && data.winnerUid.size() <= 128
+        && data.moveSeq is int && data.moveSeq >= 0 && data.moveSeq <= 50000
+        && data.lastMoveSummary is string && data.lastMoveSummary.size() <= 80
+        && data.stateData is map && data.stateData.size() <= 40
+        && data.createdAt is timestamp && data.createdAt <= request.time
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /online_rooms/{roomId} {
+      allow get: if isSignedIn()
+        && isValidId(roomId)
+        && (existing().status == 'WAITING' || request.auth.uid in existing().memberUids);
+
+      allow list: if isSignedIn()
+        && (resource.data.status == 'WAITING' || request.auth.uid in resource.data.memberUids);
+
+      allow create: if isSignedIn()
+        && isValidId(roomId)
+        && isValidRoom(incoming())
+        && incoming().hostUid == request.auth.uid
+        && incoming().guestUid == ''
+        && incoming().guestName == ''
+        && incoming().status == 'WAITING'
+        && incoming().turnUid == request.auth.uid
+        && incoming().winnerUid == ''
+        && incoming().moveSeq == 0
+        && incoming().memberUids == [request.auth.uid];
+
+      allow update: if isSignedIn()
+        && isValidId(roomId)
+        && isValidRoom(incoming())
+        && existing().status != 'FINISHED'
+        && incoming().hostUid == existing().hostUid
+        && incoming().hostName == existing().hostName
+        && incoming().gameType == existing().gameType
+        && incoming().variant == existing().variant
+        && incoming().createdAt == existing().createdAt
+        && (
+          // Action 1: Second player joins a WAITING room
+          (
+            existing().status == 'WAITING'
+            && request.auth.uid != existing().hostUid
+            && incoming().guestUid == request.auth.uid
+            && incoming().guestName.size() > 0
+            && incoming().status == 'PLAYING'
+            && incoming().memberUids == [existing().hostUid, request.auth.uid]
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'guestUid', 'guestName', 'memberUids', 'status', 'updatedAt'
+            ])
+          )
+          // Action 2: Participant commits the next game move / state update
+          || (
+            existing().status == 'PLAYING'
+            && request.auth.uid in existing().memberUids
+            && existing().turnUid == request.auth.uid
+            && incoming().guestUid == existing().guestUid
+            && incoming().memberUids == existing().memberUids
+            && incoming().moveSeq == existing().moveSeq + 1
+            && incoming().turnUid in existing().memberUids
+            && incoming().status in ['PLAYING', 'FINISHED']
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'turnUid', 'winnerUid', 'status', 'moveSeq', 'lastMoveSummary', 'stateData', 'updatedAt'
+            ])
+          )
+          // Action 3: Participant resigns or finishes the room
+          || (
+            request.auth.uid in existing().memberUids
+            && incoming().status == 'FINISHED'
+            && incoming().guestUid == existing().guestUid
+            && incoming().memberUids == existing().memberUids
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'winnerUid', 'lastMoveSummary', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isSignedIn()
+        && isValidId(roomId)
+        && existing().hostUid == request.auth.uid
+        && existing().status == 'WAITING';
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

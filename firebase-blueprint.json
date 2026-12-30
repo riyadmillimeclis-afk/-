@@ -1,0 +1,100 @@
+{
+  "entities": {
+    "OnlineRoom": {
+      "title": "OnlineRoom",
+      "description": "Shared real-time multiplayer room for Riyad games (Chess, Checkers, Backgammon, Durak, Burkozel).",
+      "type": "object",
+      "properties": {
+        "gameType": {
+          "type": "string",
+          "enum": ["CHESS", "CHECKERS", "BACKGAMMON", "DURAK", "BURKOZEL"],
+          "description": "Game played in this room."
+        },
+        "variant": {
+          "type": "string",
+          "enum": ["SHORT", "LONG"],
+          "description": "Backgammon variant (ignored for other games, defaults to SHORT)."
+        },
+        "hostUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the room creator (Player 1 / White)."
+        },
+        "hostName": {
+          "type": "string",
+          "description": "Public display name for the host player."
+        },
+        "guestUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the second player (empty while WAITING)."
+        },
+        "guestName": {
+          "type": "string",
+          "description": "Public display name for the guest player."
+        },
+        "memberUids": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "List of participant UIDs ([hostUid] while waiting, [hostUid, guestUid] while playing)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["WAITING", "PLAYING", "FINISHED"],
+          "description": "Lifecycle status of the room."
+        },
+        "turnUid": {
+          "type": "string",
+          "description": "UID of the player allowed to make the next move."
+        },
+        "winnerUid": {
+          "type": "string",
+          "description": "Winning player UID, 'DRAW', or empty string while ongoing."
+        },
+        "moveSeq": {
+          "type": "integer",
+          "description": "Monotonically increasing move counter."
+        },
+        "lastMoveSummary": {
+          "type": "string",
+          "description": "Short human-readable summary of the latest action."
+        },
+        "stateData": {
+          "type": "object",
+          "description": "Compact native Firestore map representing board/card game state."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the room was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest room update."
+        }
+      },
+      "required": [
+        "gameType",
+        "variant",
+        "hostUid",
+        "hostName",
+        "guestUid",
+        "guestName",
+        "memberUids",
+        "status",
+        "turnUid",
+        "winnerUid",
+        "moveSeq",
+        "lastMoveSummary",
+        "stateData",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/online_rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/OnlineRoom" },
+      "description": "Real-time multiplayer game rooms keyed by uppercase alphanumeric room code."
+    }
+  }
+}

@@ -1,6 +1,6 @@
 {
   "name": "Riyad games",
-  "description": "Классическая головоломка Линии 98 (5 в ряд): собирайте линии из цветных шаров на поле 9×9.",
+  "description": "Клуб классических игр: Шахматы, Шашки, Нарды (короткие и длинные), Дурак и Буркозёл с объёмной графикой и умным ИИ.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
